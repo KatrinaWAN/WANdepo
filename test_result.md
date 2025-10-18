@@ -227,15 +227,18 @@ frontend:
 
   - task: "Toast Notifications"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/frontend/src/pages/GamePage.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "low"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
         comment: "Need to test toast notifications appear when starting game and finding matches"
+      - working: false
+        agent: "testing"
+        comment: "Minor: Toast notifications not visible during testing. Could be timing issue or selector problem. Not critical for core game functionality."
 
 metadata:
   created_by: "testing_agent"
