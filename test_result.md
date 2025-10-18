@@ -247,15 +247,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Main Menu Landing Page"
+    - "Game Stats Display"
     - "Game Board Easy Mode"
     - "Game Board Medium Mode"
     - "Game Board Hard Mode"
-    - "Game Stats Display"
-    - "Card Component"
-  stuck_tasks: []
-  test_all: true
-  test_priority: "high_first"
+  stuck_tasks:
+    - "Timer Display Bug - affects all game modes"
+  test_all: false
+  test_priority: "stuck_first"
 
 agent_communication:
   - agent: "testing"
