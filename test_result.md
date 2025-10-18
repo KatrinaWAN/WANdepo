@@ -167,15 +167,18 @@ frontend:
 
   - task: "Game Stats Display"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/frontend/src/components/GameStats.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
         comment: "Need to test Moves, Time Left, Progress, Pairs Found stat cards display and updates"
+      - working: false
+        agent: "testing"
+        comment: "❌ TIMER DISPLAY BUG - Time Left stat shows '0' instead of proper countdown. All other stats working perfectly: Moves counter increments correctly, Progress shows X/Y format, Pairs Found updates when matches are made. Only timer display needs fixing."
 
   - task: "Header Controls"
     implemented: true
