@@ -182,15 +182,18 @@ frontend:
 
   - task: "Header Controls"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/components/GameHeader.jsx"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
         comment: "Need to test Menu button returns to difficulty selection, Reset button restarts current game"
+      - working: true
+        agent: "testing"
+        comment: "✅ PASSED - Both header controls working perfectly: Menu button successfully returns to difficulty selection screen, Reset button resets moves counter to 0 and restarts current game."
 
   - task: "Win Modal"
     implemented: true
