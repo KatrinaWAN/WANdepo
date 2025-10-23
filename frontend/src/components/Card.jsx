@@ -42,7 +42,12 @@ export const Card = ({ card, isFlipped, isMatched, onClick }) => {
           transform: 'rotateY(180deg)',
         }}
       >
-        <div className="text-5xl md:text-6xl">
+        <div 
+          className="text-5xl md:text-6xl"
+          style={{
+            filter: 'drop-shadow(0 0 8px rgba(255, 255, 255, 0.6)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.8))',
+          }}
+        >
           {card.icon}
         </div>
       </div>
