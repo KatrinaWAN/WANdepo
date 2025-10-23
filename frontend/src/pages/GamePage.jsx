@@ -65,10 +65,19 @@ export const GamePage = () => {
   const [neuroBotMessage, setNeuroBotMessage] = useState(null);
   const [activeIconPack, setActiveIconPack] = useState('emoji');
   const [showFocusPreview, setShowFocusPreview] = useState(false);
+  const [savedSession, setSavedSession] = useState(null);
+  const [isWeeklyChallenge, setIsWeeklyChallenge] = useState(false);
+  const [adaptiveMessage, setAdaptiveMessage] = useState(null);
 
   // Update daily streak on mount
   useEffect(() => {
     updateDailyStreak();
+    
+    // Check for saved session
+    const session = loadSession();
+    if (session) {
+      setSavedSession(session);
+    }
   }, []);
 
   // Apply theme
