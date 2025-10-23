@@ -53,7 +53,7 @@ export const GAME_MODES = {
     description: 'Cards shown briefly, then hidden',
     icon: '🧠',
     unlockLevel: 3,
-    previewTime: 3000, // 3 seconds to memorize
+    previewTime: 3000,
   },
   mirror: {
     id: 'mirror',
@@ -68,7 +68,42 @@ export const GAME_MODES = {
     description: 'Timer drops faster',
     icon: '⚡',
     unlockLevel: 7,
-    timeMultiplier: 0.7, // 30% faster timer
+    timeMultiplier: 0.7,
+  },
+  calm: {
+    id: 'calm',
+    name: 'Calm Mode',
+    description: 'Relax and focus without pressure',
+    icon: '🧘',
+    unlockLevel: 0,
+    noTimer: true,
+    xpMultiplier: 0.8,
+  },
+  pattern: {
+    id: 'pattern',
+    name: 'Pattern Memory',
+    description: 'Memorize and reproduce patterns',
+    icon: '🧩',
+    unlockLevel: 10,
+    flashDuration: 2000,
+    xpMultiplier: 1.5,
+  },
+  sequence: {
+    id: 'sequence',
+    name: 'Sequence Recall',
+    description: 'Click cards in numbered order',
+    icon: '🔢',
+    unlockLevel: 12,
+    sequenceLength: 4,
+    xpMultiplier: 1.3,
+  },
+  sound: {
+    id: 'sound',
+    name: 'Sound Memory',
+    description: 'Match cards by their unique tones',
+    icon: '🔊',
+    unlockLevel: 15,
+    xpMultiplier: 1.4,
   },
 };
 
