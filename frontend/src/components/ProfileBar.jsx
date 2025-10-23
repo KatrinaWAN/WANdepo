@@ -38,7 +38,7 @@ export const ProfileBar = ({ onClick }) => {
       {/* XP Progress Bar */}
       <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
         <div 
-          className="h-full gradient-primary transition-all duration-500"
+          className="h-full gradient-primary transition-all duration-500 breathing"
           style={{ width: `${Math.min(xpProgress, 100)}%` }}
         />
       </div>
