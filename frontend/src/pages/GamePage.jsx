@@ -12,8 +12,11 @@ import GameModeSelector from "../components/GameModeSelector";
 import LevelUpModal from "../components/LevelUpModal";
 import AchievementToast from "../components/AchievementToast";
 import ComboDisplay from "../components/ComboDisplay";
-import NeuroBotMessage from "../components/NeuroBotMessage";
 import CustomizeScreen from "../components/CustomizeScreen";
+import SettingsScreen from "../components/SettingsScreen";
+import WeeklyChallengeCard from "../components/WeeklyChallengeCard";
+import ResumeSessionCard from "../components/ResumeSessionCard";
+import OfflineIndicator from "../components/OfflineIndicator";
 import { toast } from "sonner";
 import { LEVEL_CONFIGS, ICON_PACKS, GAME_MODES } from "../config/levels";
 import { getThemeForLevel } from "../config/themes";
@@ -28,6 +31,16 @@ import {
   updateStats,
   checkAchievements,
 } from "../utils/progressManager";
+import {
+  saveSession,
+  loadSession,
+  clearSession,
+  checkAdaptiveDifficulty,
+  trackPerformance,
+  getSettings,
+  updateWeeklyChallengeScore,
+  getWeeklyChallenge,
+} from "../utils/adaptiveSystem";
 
 export const GamePage = () => {
   const [screen, setScreen] = useState('menu');
