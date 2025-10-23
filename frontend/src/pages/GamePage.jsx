@@ -529,6 +529,8 @@ export const GamePage = () => {
           delay={index * 1000}
         />
       ))}
+      
+      <OfflineIndicator />
     </div>
   );
 };
