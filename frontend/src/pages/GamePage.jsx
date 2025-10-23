@@ -3,20 +3,18 @@ import GameBoard from "../components/GameBoard";
 import GameHeader from "../components/GameHeader";
 import GameStats from "../components/GameStats";
 import DifficultySelector from "../components/DifficultySelector";
-import WinModal from "../components/WinModal";
+import LevelSelectMenu from "../components/LevelSelectMenu";
+import LevelCompleteModal from "../components/LevelCompleteModal";
+import GameCompleteScreen from "../components/GameCompleteScreen";
 import { toast } from "sonner";
-
-const DIFFICULTY_CONFIGS = {
-  easy: { rows: 3, cols: 4, name: "Easy", timeLimit: 120 },
-  medium: { rows: 4, cols: 4, name: "Medium", timeLimit: 180 },
-  hard: { rows: 4, cols: 6, name: "Hard", timeLimit: 240 },
-};
-
-const CARD_ICONS = [
-  "🎮", "🎯", "🎨", "🎭", "🎪", "🎸", "🎹", "🎺",
-  "🎻", "🎬", "🎤", "🎧", "🎲", "🎰", "🎳", "🎾",
-  "⚽", "🏀", "🏈", "⚾", "🎱", "🏐", "🏓", "🏸",
-];
+import { LEVEL_CONFIGS, CARD_ICONS } from "../config/levels";
+import { getThemeForLevel } from "../config/themes";
+import { 
+  saveLevelScore, 
+  unlockNextLevel, 
+  getLevelScore,
+  isLevelUnlocked 
+} from "../utils/progressManager";
 
 export const GamePage = () => {
   const [difficulty, setDifficulty] = useState(null);
