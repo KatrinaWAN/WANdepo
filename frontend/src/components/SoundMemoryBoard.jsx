@@ -50,7 +50,14 @@ export const SoundMemoryBoard = ({ cards, flippedCards, matchedCards, onCardClic
               `}
             >
               {(isFlipped || isMatched) ? (
-                <div className="text-5xl">{card.icon}</div>
+                <div 
+                  className="text-5xl"
+                  style={{
+                    filter: 'drop-shadow(0 0 8px rgba(255, 255, 255, 0.6)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.8))',
+                  }}
+                >
+                  {card.icon}
+                </div>
               ) : (
                 <div className="text-5xl">🔊</div>
               )}
