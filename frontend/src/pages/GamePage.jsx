@@ -163,7 +163,7 @@ export const GamePage = () => {
 
   // Handle card click
   const handleCardClick = (cardId) => {
-    if (!gameStarted || gameWon || gameLost) return;
+    if (!gameStarted || levelComplete || gameLost) return;
     if (flippedCards.includes(cardId)) return;
     if (matchedCards.includes(cardId)) return;
     if (flippedCards.length === 2) return;
@@ -187,6 +187,7 @@ export const GamePage = () => {
         }, 500);
       } else {
         // No match
+        setWrongMoves(wrongMoves + 1);
         setTimeout(() => {
           setFlippedCards([]);
         }, 1000);
@@ -194,22 +195,49 @@ export const GamePage = () => {
     }
   };
 
-  // Reset game
-  const resetGame = () => {
-    if (difficulty) {
-      initializeGame(difficulty);
+  // Navigation functions
+  const goToMenu = () => {
+    setScreen('menu');
+    setDifficulty(null);
+    setGameStarted(false);
+    setLevelComplete(false);
+    setGameLost(false);
+  };
+
+  const goToLevelSelect = () => {
+    setScreen('levelSelect');
+    setGameStarted(false);
+    setLevelComplete(false);
+    setGameLost(false);
+  };
+
+  const handleNextLevel = () => {
+    const nextLevel = currentLevel + 1;
+    if (nextLevel <= 10) {
+      initializeLevel(difficulty, nextLevel);
     } else {
-      setDifficulty(null);
-      setGameStarted(false);
+      // All levels complete
+      setScreen('gameComplete');
     }
   };
 
-  const goToMenu = () => {
-    setDifficulty(null);
-    setGameStarted(false);
-    setGameWon(false);
-    setGameLost(false);
+  const handleRetryLevel = () => {
+    initializeLevel(difficulty, currentLevel);
   };
+
+  const handlePlayAgainComplete = () => {
+    setCurrentLevel(1);
+    goToLevelSelect();
+  };
+
+  // Get current level config
+  const getCurrentLevelConfig = () => {
+    if (!difficulty || !currentLevel) return null;
+    return LEVEL_CONFIGS[difficulty][currentLevel - 1];
+  };
+
+  const levelConfig = getCurrentLevelConfig();
+  const bestScore = levelConfig ? getLevelScore(difficulty, currentLevel) : null;
 
   return (
     <div className="min-h-screen w-full flex flex-col">
