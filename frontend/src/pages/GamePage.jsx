@@ -241,12 +241,30 @@ export const GamePage = () => {
 
   return (
     <div className="min-h-screen w-full flex flex-col">
-      <GameHeader onReset={resetGame} onMenu={goToMenu} showControls={difficulty !== null} />
+      {screen === 'game' && (
+        <GameHeader 
+          onReset={handleRetryLevel} 
+          onMenu={goToLevelSelect} 
+          showControls={true}
+          levelInfo={`Level ${currentLevel}`}
+        />
+      )}
       
       <main className="flex-1 container mx-auto px-4 py-8 flex flex-col items-center justify-center">
-        {!difficulty ? (
-          <DifficultySelector onSelect={initializeGame} />
-        ) : (
+        {screen === 'menu' && (
+          <DifficultySelector onSelect={selectDifficulty} />
+        )}
+
+        {screen === 'levelSelect' && difficulty && theme && (
+          <LevelSelectMenu
+            difficulty={difficulty}
+            onSelectLevel={startLevel}
+            onBack={goToMenu}
+            theme={theme}
+          />
+        )}
+
+        {screen === 'game' && levelConfig && (
           <div className="w-full max-w-6xl space-y-6">
             <GameStats 
               moves={moves}
@@ -255,6 +273,7 @@ export const GamePage = () => {
               totalPairs={cards.length / 2}
               bestScore={bestScore}
               gameLost={gameLost}
+              level={currentLevel}
             />
             
             <GameBoard
@@ -266,16 +285,31 @@ export const GamePage = () => {
             />
           </div>
         )}
+
+        {screen === 'gameComplete' && (
+          <GameCompleteScreen
+            difficulty={difficulty}
+            onMenu={goToMenu}
+            onPlayAgain={handlePlayAgainComplete}
+          />
+        )}
       </main>
 
-      {gameWon && (
-        <WinModal
+      {levelComplete && levelConfig && (
+        <LevelCompleteModal
+          level={currentLevel}
           moves={moves}
-          timeUsed={DIFFICULTY_CONFIGS[difficulty].timeLimit - timeLeft}
-          difficulty={DIFFICULTY_CONFIGS[difficulty].name}
-          onPlayAgain={resetGame}
-          onMenu={goToMenu}
-          isNewBest={bestScore && bestScore.moves === moves}
+          timeUsed={levelConfig.timeLimit - timeLeft}
+          difficulty={difficulty}
+          achievements={[
+            wrongMoves === 0 && { icon: "🎯", title: "Perfect Memory!", subtitle: "No wrong moves!" },
+            timeLeft > levelConfig.timeLimit * 0.5 && { icon: "⚡", title: "Sharp Focus!", subtitle: "Finished with time to spare!" },
+          ].filter(Boolean)}
+          isNewBest={bestScore && bestScore.moves > moves}
+          onNextLevel={handleNextLevel}
+          onRetry={handleRetryLevel}
+          onMenu={goToLevelSelect}
+          hasNextLevel={currentLevel < 10}
         />
       )}
     </div>
