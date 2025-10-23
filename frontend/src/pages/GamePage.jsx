@@ -93,8 +93,8 @@ export const GamePage = () => {
     }
   }, [difficulty, currentLevel]);
 
-  // Initialize game level
-  const initializeLevel = (diff, level, mode = 'classic') => {
+  // Initialize game level with adaptive difficulty
+  const initializeLevel = (diff, level, mode = 'classic', isChallenge = false) => {
     const levelConfig = LEVEL_CONFIGS[diff][level - 1];
     const totalCards = levelConfig.rows * levelConfig.cols;
     const pairsNeeded = totalCards / 2;
@@ -111,7 +111,6 @@ export const GamePage = () => {
     
     // Apply mode effects
     if (mode === 'mirror') {
-      // Mirror horizontally
       const rows = levelConfig.rows;
       const cols = levelConfig.cols;
       const mirrored = [];
@@ -122,10 +121,23 @@ export const GamePage = () => {
       shuffled = mirrored;
     }
     
-    // Calculate time limit based on mode
+    // Calculate time limit with adaptive difficulty
     let timeLimit = levelConfig.timeLimit;
     if (mode === 'speed') {
       timeLimit = Math.floor(timeLimit * GAME_MODES.speed.timeMultiplier);
+    }
+    
+    // Check adaptive difficulty
+    const settings = getSettings();
+    if (settings.adaptiveDifficulty) {
+      const adaptive = checkAdaptiveDifficulty();
+      if (adaptive.shouldAdjust) {
+        timeLimit = Math.floor(timeLimit * adaptive.timeModifier);
+        setAdaptiveMessage(adaptive.message);
+        setTimeout(() => {
+          toast.info(adaptive.message, { duration: 3000 });
+        }, 500);
+      }
     }
     
     setCards(shuffled);
@@ -145,6 +157,14 @@ export const GamePage = () => {
     setScreen('game');
     setXpGained(null);
     setAchievements([]);
+    setIsWeeklyChallenge(isChallenge);
+    
+    // Save session
+    saveSession({
+      difficulty: diff,
+      currentLevel: level,
+      gameMode: mode,
+    });
     
     // Focus mode preview
     if (mode === 'focus') {
