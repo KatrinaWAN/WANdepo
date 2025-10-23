@@ -11,7 +11,9 @@ export const LevelCompleteModal = ({
   onNextLevel, 
   onRetry,
   onMenu,
-  hasNextLevel 
+  hasNextLevel,
+  xpGained,
+  neuroBotMessage,
 }) => {
   const [show, setShow] = useState(false);
   
@@ -54,6 +56,34 @@ export const LevelCompleteModal = ({
             </div>
           </div>
         </div>
+
+        {/* XP Gained */}
+        {xpGained && (
+          <div className="glass-card rounded-xl p-4 text-center gradient-primary">
+            <div className="text-sm text-foreground/80 mb-1">XP Earned</div>
+            <div className="text-3xl font-bold text-foreground">
+              +{xpGained.xpGained} XP
+            </div>
+            {xpGained.bonusXP > 0 && (
+              <div className="text-xs text-foreground/60 mt-1">
+                (includes +{xpGained.bonusXP} bonus)
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* NeuroBot Message */}
+        {neuroBotMessage && (
+          <div className="glass-card rounded-xl p-4">
+            <div className="flex items-start gap-3">
+              <div className="text-2xl">🤖</div>
+              <div className="flex-1">
+                <div className="text-xs font-semibold text-accent mb-1">NeuroBot</div>
+                <div className="text-sm text-foreground">{neuroBotMessage}</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Achievements */}
         {achievements && achievements.length > 0 && (
