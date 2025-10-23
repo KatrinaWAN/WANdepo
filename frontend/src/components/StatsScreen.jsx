@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "./ui/button";
 import { getStats, calculateFocusScore, getXPData } from "../utils/progressManager";
+import SkillGraph from "./SkillGraph";
 
 export const StatsScreen = ({ onClose }) => {
   const stats = getStats();
