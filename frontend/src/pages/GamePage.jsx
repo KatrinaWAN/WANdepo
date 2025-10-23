@@ -93,36 +93,73 @@ export const GamePage = () => {
 
   // Timer
   useEffect(() => {
-    if (gameStarted && !gameWon && !gameLost && timeLeft > 0) {
+    if (gameStarted && !levelComplete && !gameLost && timeLeft > 0) {
       const timer = setTimeout(() => {
         setTimeLeft(timeLeft - 1);
       }, 1000);
       return () => clearTimeout(timer);
-    } else if (timeLeft === 0 && gameStarted && !gameWon) {
+    } else if (timeLeft === 0 && gameStarted && !levelComplete) {
       setGameLost(true);
-      toast.error("Time's up! Game Over!");
+      setGameStarted(false);
+      toast.error("Time's up! Try again!");
     }
-  }, [timeLeft, gameStarted, gameWon, gameLost]);
+  }, [timeLeft, gameStarted, levelComplete, gameLost]);
 
-  // Check for win condition
+  // Check for level complete
   useEffect(() => {
-    if (matchedCards.length === cards.length && cards.length > 0 && !gameWon) {
-      setGameWon(true);
+    if (matchedCards.length === cards.length && cards.length > 0 && !levelComplete && gameStarted) {
+      setLevelComplete(true);
       setGameStarted(false);
       
-      // Save best score
-      const currentScore = { moves, timeUsed: DIFFICULTY_CONFIGS[difficulty].timeLimit - timeLeft };
-      const saved = localStorage.getItem(`memorymaster-best-${difficulty}`);
+      const levelConfig = LEVEL_CONFIGS[difficulty][currentLevel - 1];
+      const timeUsed = levelConfig.timeLimit - timeLeft;
+      const isPerfect = wrongMoves === 0;
       
-      if (!saved || JSON.parse(saved).moves > moves) {
-        localStorage.setItem(`memorymaster-best-${difficulty}`, JSON.stringify(currentScore));
-        setBestScore(currentScore);
-        toast.success("New Best Score! 🎉");
-      } else {
-        toast.success("You Won! 🎊");
+      // Save score and check if new best
+      const result = saveLevelScore(difficulty, currentLevel, moves, timeUsed, isPerfect);
+      
+      // Unlock next level
+      unlockNextLevel(difficulty, currentLevel);
+      
+      // Calculate achievements
+      const achievements = [];
+      
+      if (isPerfect) {
+        achievements.push({
+          icon: "🎯",
+          title: "Perfect Memory!",
+          subtitle: "No wrong moves!"
+        });
+      }
+      
+      if (timeLeft > levelConfig.timeLimit * 0.5) {
+        achievements.push({
+          icon: "⚡",
+          title: "Sharp Focus!",
+          subtitle: "Finished with time to spare!"
+        });
+      }
+      
+      if (result.isNewBest) {
+        achievements.push({
+          icon: "🏆",
+          title: "New Record!",
+          subtitle: "Beat your previous best!"
+        });
+      }
+      
+      // Show achievements
+      if (achievements.length > 0) {
+        setTimeout(() => {
+          achievements.forEach((ach, index) => {
+            setTimeout(() => {
+              toast.success(ach.title, { duration: 2000 });
+            }, index * 500);
+          });
+        }, 1000);
       }
     }
-  }, [matchedCards, cards, moves, timeLeft, difficulty, gameWon]);
+  }, [matchedCards, cards, moves, wrongMoves, timeLeft, difficulty, currentLevel, levelComplete, gameStarted]);
 
   // Handle card click
   const handleCardClick = (cardId) => {
