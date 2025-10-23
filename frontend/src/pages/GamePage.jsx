@@ -45,10 +45,10 @@ export const GamePage = () => {
     }
   }, [difficulty, currentLevel]);
 
-  // Initialize game
-  const initializeGame = (diff) => {
-    const config = DIFFICULTY_CONFIGS[diff];
-    const totalCards = config.rows * config.cols;
+  // Initialize game level
+  const initializeLevel = (diff, level) => {
+    const levelConfig = LEVEL_CONFIGS[diff][level - 1];
+    const totalCards = levelConfig.rows * levelConfig.cols;
     const pairsNeeded = totalCards / 2;
     
     // Create pairs of cards
@@ -64,13 +64,31 @@ export const GamePage = () => {
     setFlippedCards([]);
     setMatchedCards([]);
     setMoves(0);
-    setTimeLeft(config.timeLimit);
+    setWrongMoves(0);
+    setTimeLeft(levelConfig.timeLimit);
     setGameStarted(true);
-    setGameWon(false);
+    setLevelComplete(false);
     setGameLost(false);
     setDifficulty(diff);
+    setCurrentLevel(level);
+    setScreen('game');
     
-    toast.success(`${config.name} mode started! Find all ${pairsNeeded} pairs!`);
+    toast.success(`Level ${level} started! Find all ${pairsNeeded} pairs!`);
+  };
+
+  // Select difficulty and go to level select
+  const selectDifficulty = (diff) => {
+    setDifficulty(diff);
+    setScreen('levelSelect');
+  };
+
+  // Start specific level
+  const startLevel = (level) => {
+    if (!isLevelUnlocked(difficulty, level)) {
+      toast.error("This level is locked! Complete previous levels first.");
+      return;
+    }
+    initializeLevel(difficulty, level);
   };
 
   // Timer
