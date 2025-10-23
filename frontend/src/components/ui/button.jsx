@@ -1,7 +1,7 @@
 import * as React from "react";
 
 const getButtonClasses = (variant = "default", size = "default") => {
-  const baseClasses = "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50";
+  const baseClasses = "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 ripple-effect";
   
   const variantClasses = {
     default: "bg-primary text-white shadow-md hover:bg-primary-dark active:scale-95",
