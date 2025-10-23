@@ -6,19 +6,33 @@ import DifficultySelector from "../components/DifficultySelector";
 import LevelSelectMenu from "../components/LevelSelectMenu";
 import LevelCompleteModal from "../components/LevelCompleteModal";
 import GameCompleteScreen from "../components/GameCompleteScreen";
+import ProfileBar from "../components/ProfileBar";
+import StatsScreen from "../components/StatsScreen";
+import GameModeSelector from "../components/GameModeSelector";
+import LevelUpModal from "../components/LevelUpModal";
+import AchievementToast from "../components/AchievementToast";
+import ComboDisplay from "../components/ComboDisplay";
+import NeuroBotMessage from "../components/NeuroBotMessage";
+import CustomizeScreen from "../components/CustomizeScreen";
 import { toast } from "sonner";
-import { LEVEL_CONFIGS, CARD_ICONS } from "../config/levels";
+import { LEVEL_CONFIGS, ICON_PACKS, GAME_MODES } from "../config/levels";
 import { getThemeForLevel } from "../config/themes";
 import { 
   saveLevelScore, 
   unlockNextLevel, 
   getLevelScore,
-  isLevelUnlocked 
+  isLevelUnlocked,
+  addXP,
+  updateDailyStreak,
+  getXPData,
+  updateStats,
+  checkAchievements,
 } from "../utils/progressManager";
 
 export const GamePage = () => {
-  const [screen, setScreen] = useState('menu'); // 'menu', 'levelSelect', 'game', 'gameComplete'
+  const [screen, setScreen] = useState('menu');
   const [difficulty, setDifficulty] = useState(null);
+  const [gameMode, setGameMode] = useState('classic');
   const [currentLevel, setCurrentLevel] = useState(1);
   const [theme, setTheme] = useState(null);
   const [cards, setCards] = useState([]);
@@ -26,10 +40,23 @@ export const GamePage = () => {
   const [matchedCards, setMatchedCards] = useState([]);
   const [moves, setMoves] = useState(0);
   const [wrongMoves, setWrongMoves] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [levelComplete, setLevelComplete] = useState(false);
   const [gameLost, setGameLost] = useState(false);
+  const [xpGained, setXpGained] = useState(null);
+  const [levelUpData, setLevelUpData] = useState(null);
+  const [achievements, setAchievements] = useState([]);
+  const [neuroBotMessage, setNeuroBotMessage] = useState(null);
+  const [activeIconPack, setActiveIconPack] = useState('emoji');
+  const [showFocusPreview, setShowFocusPreview] = useState(false);
+
+  // Update daily streak on mount
+  useEffect(() => {
+    updateDailyStreak();
+  }, []);
 
   // Apply theme
   useEffect(() => {
@@ -37,7 +64,6 @@ export const GamePage = () => {
       const levelTheme = getThemeForLevel(difficulty, currentLevel);
       setTheme(levelTheme);
       
-      // Apply theme to CSS variables
       document.documentElement.style.setProperty('--primary', levelTheme.primary);
       document.documentElement.style.setProperty('--primary-light', levelTheme.primaryLight);
       document.documentElement.style.setProperty('--accent', levelTheme.accent);
@@ -46,49 +72,85 @@ export const GamePage = () => {
   }, [difficulty, currentLevel]);
 
   // Initialize game level
-  const initializeLevel = (diff, level) => {
+  const initializeLevel = (diff, level, mode = 'classic') => {
     const levelConfig = LEVEL_CONFIGS[diff][level - 1];
     const totalCards = levelConfig.rows * levelConfig.cols;
     const pairsNeeded = totalCards / 2;
     
-    // Create pairs of cards
-    const selectedIcons = CARD_ICONS.slice(0, pairsNeeded);
+    // Get icon pack
+    const iconPack = ICON_PACKS[activeIconPack];
+    const selectedIcons = iconPack.icons.slice(0, pairsNeeded);
     const cardPairs = [...selectedIcons, ...selectedIcons];
     
     // Shuffle cards
-    const shuffled = cardPairs
+    let shuffled = cardPairs
       .map((icon, index) => ({ id: index, icon, flipped: false }))
       .sort(() => Math.random() - 0.5);
+    
+    // Apply mode effects
+    if (mode === 'mirror') {
+      // Mirror horizontally
+      const rows = levelConfig.rows;
+      const cols = levelConfig.cols;
+      const mirrored = [];
+      for (let r = 0; r < rows; r++) {
+        const row = shuffled.slice(r * cols, (r + 1) * cols);
+        mirrored.push(...row.reverse());
+      }
+      shuffled = mirrored;
+    }
+    
+    // Calculate time limit based on mode
+    let timeLimit = levelConfig.timeLimit;
+    if (mode === 'speed') {
+      timeLimit = Math.floor(timeLimit * GAME_MODES.speed.timeMultiplier);
+    }
     
     setCards(shuffled);
     setFlippedCards([]);
     setMatchedCards([]);
     setMoves(0);
     setWrongMoves(0);
-    setTimeLeft(levelConfig.timeLimit);
+    setCombo(0);
+    setMaxCombo(0);
+    setTimeLeft(timeLimit);
     setGameStarted(true);
     setLevelComplete(false);
     setGameLost(false);
     setDifficulty(diff);
     setCurrentLevel(level);
+    setGameMode(mode);
     setScreen('game');
+    setXpGained(null);
+    setAchievements([]);
+    
+    // Focus mode preview
+    if (mode === 'focus') {
+      setShowFocusPreview(true);
+      setTimeout(() => {
+        setShowFocusPreview(false);
+      }, GAME_MODES.focus.previewTime);
+    }
     
     toast.success(`Level ${level} started! Find all ${pairsNeeded} pairs!`);
   };
 
-  // Select difficulty and go to level select
   const selectDifficulty = (diff) => {
     setDifficulty(diff);
+    setScreen('modeSelect');
+  };
+
+  const selectGameMode = (mode) => {
+    setGameMode(mode);
     setScreen('levelSelect');
   };
 
-  // Start specific level
   const startLevel = (level) => {
     if (!isLevelUnlocked(difficulty, level)) {
       toast.error("This level is locked! Complete previous levels first.");
       return;
     }
-    initializeLevel(difficulty, level);
+    initializeLevel(difficulty, level, gameMode);
   };
 
   // Timer
@@ -114,56 +176,61 @@ export const GamePage = () => {
       const levelConfig = LEVEL_CONFIGS[difficulty][currentLevel - 1];
       const timeUsed = levelConfig.timeLimit - timeLeft;
       const isPerfect = wrongMoves === 0;
+      const totalPairs = cards.length / 2;
       
-      // Save score and check if new best
-      const result = saveLevelScore(difficulty, currentLevel, moves, timeUsed, isPerfect);
+      // Save score
+      const result = saveLevelScore(difficulty, currentLevel, moves, timeUsed, isPerfect, maxCombo);
+      
+      // Update stats
+      updateStats(moves, timeUsed, isPerfect, totalPairs);
+      
+      // Calculate XP
+      const timeBonus = Math.max(0, timeLeft * 2);
+      const xpResult = addXP(levelConfig.xp, maxCombo, isPerfect, timeBonus);
+      setXpGained(xpResult);
+      
+      // Check for level up
+      if (xpResult.leveledUp) {
+        setLevelUpData({
+          newLevel: xpResult.newLevel,
+          totalXP: xpResult.totalXP,
+        });
+      }
       
       // Unlock next level
       unlockNextLevel(difficulty, currentLevel);
       
-      // Calculate achievements
-      const achievements = [];
+      // Check achievements
+      const newAchievements = checkAchievements({
+        isPerfect,
+        timeUsed,
+        moves,
+        combo: maxCombo,
+        timeLeft,
+        totalTime: levelConfig.timeLimit,
+      });
       
-      if (isPerfect) {
-        achievements.push({
-          icon: "🎯",
-          title: "Perfect Memory!",
-          subtitle: "No wrong moves!"
-        });
+      if (newAchievements.length > 0) {
+        setAchievements(newAchievements);
       }
       
-      if (timeLeft > levelConfig.timeLimit * 0.5) {
-        achievements.push({
-          icon: "⚡",
-          title: "Sharp Focus!",
-          subtitle: "Finished with time to spare!"
-        });
-      }
+      // NeuroBot message
+      const messages = [
+        isPerfect && "Excellent! Perfect memory recall!",
+        timeLeft > levelConfig.timeLimit * 0.7 && "Lightning fast! Your reaction time is improving!",
+        maxCombo >= 3 && "Great pattern recognition! You're finding strategies.",
+        moves === totalPairs && "Optimal performance! Every move counted!",
+        "Keep training your brain daily for best results!",
+      ].filter(Boolean);
       
-      if (result.isNewBest) {
-        achievements.push({
-          icon: "🏆",
-          title: "New Record!",
-          subtitle: "Beat your previous best!"
-        });
-      }
-      
-      // Show achievements
-      if (achievements.length > 0) {
-        setTimeout(() => {
-          achievements.forEach((ach, index) => {
-            setTimeout(() => {
-              toast.success(ach.title, { duration: 2000 });
-            }, index * 500);
-          });
-        }, 1000);
-      }
+      setNeuroBotMessage(messages[Math.floor(Math.random() * messages.length)]);
     }
-  }, [matchedCards, cards, moves, wrongMoves, timeLeft, difficulty, currentLevel, levelComplete, gameStarted]);
+  }, [matchedCards, cards, moves, wrongMoves, timeLeft, difficulty, currentLevel, levelComplete, gameStarted, maxCombo]);
 
   // Handle card click
   const handleCardClick = (cardId) => {
     if (!gameStarted || levelComplete || gameLost) return;
+    if (showFocusPreview) return; // Can't click during focus preview
     if (flippedCards.includes(cardId)) return;
     if (matchedCards.includes(cardId)) return;
     if (flippedCards.length === 2) return;
@@ -183,11 +250,15 @@ export const GamePage = () => {
         setTimeout(() => {
           setMatchedCards([...matchedCards, firstId, secondId]);
           setFlippedCards([]);
-          toast.success("Match found! ✨", { duration: 1000 });
+          const newCombo = combo + 1;
+          setCombo(newCombo);
+          if (newCombo > maxCombo) setMaxCombo(newCombo);
+          toast.success(newCombo > 1 ? `${newCombo}x Combo! ✨` : "Match found! ✨", { duration: 1000 });
         }, 500);
       } else {
         // No match
         setWrongMoves(wrongMoves + 1);
+        setCombo(0);
         setTimeout(() => {
           setFlippedCards([]);
         }, 1000);
@@ -195,7 +266,7 @@ export const GamePage = () => {
     }
   };
 
-  // Navigation functions
+  // Navigation
   const goToMenu = () => {
     setScreen('menu');
     setDifficulty(null);
@@ -207,30 +278,21 @@ export const GamePage = () => {
   const goToLevelSelect = () => {
     setScreen('levelSelect');
     setGameStarted(false);
-    setLevelComplete(false);
-    setGameLost(false);
   };
 
   const handleNextLevel = () => {
     const nextLevel = currentLevel + 1;
     if (nextLevel <= 10) {
-      initializeLevel(difficulty, nextLevel);
+      initializeLevel(difficulty, nextLevel, gameMode);
     } else {
-      // All levels complete
       setScreen('gameComplete');
     }
   };
 
   const handleRetryLevel = () => {
-    initializeLevel(difficulty, currentLevel);
+    initializeLevel(difficulty, currentLevel, gameMode);
   };
 
-  const handlePlayAgainComplete = () => {
-    setCurrentLevel(1);
-    goToLevelSelect();
-  };
-
-  // Get current level config
   const getCurrentLevelConfig = () => {
     if (!difficulty || !currentLevel) return null;
     return LEVEL_CONFIGS[difficulty][currentLevel - 1];
@@ -246,26 +308,64 @@ export const GamePage = () => {
           onReset={handleRetryLevel} 
           onMenu={goToLevelSelect} 
           showControls={true}
-          levelInfo={`Level ${currentLevel}`}
+          levelInfo={`Level ${currentLevel} - ${GAME_MODES[gameMode].name}`}
         />
       )}
       
       <main className="flex-1 container mx-auto px-4 py-8 flex flex-col items-center justify-center">
         {screen === 'menu' && (
-          <DifficultySelector onSelect={selectDifficulty} />
+          <div className="w-full max-w-4xl space-y-6">
+            <ProfileBar onClick={() => setScreen('stats')} />
+            <DifficultySelector onSelect={selectDifficulty} />
+            <div className="flex gap-4">
+              <button
+                onClick={() => setScreen('stats')}
+                className="flex-1 glass-card rounded-2xl p-4 hover:scale-105 transition-all"
+              >
+                <div className="text-3xl mb-2">📊</div>
+                <div className="font-semibold text-foreground">Brain Stats</div>
+              </button>
+              <button
+                onClick={() => setScreen('customize')}
+                className="flex-1 glass-card rounded-2xl p-4 hover:scale-105 transition-all"
+              >
+                <div className="text-3xl mb-2">🎨</div>
+                <div className="font-semibold text-foreground">Customize</div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {screen === 'stats' && <StatsScreen onClose={goToMenu} />}
+        
+        {screen === 'customize' && (
+          <CustomizeScreen 
+            onClose={goToMenu}
+            activeIconPack={activeIconPack}
+            onSelectIconPack={setActiveIconPack}
+          />
+        )}
+
+        {screen === 'modeSelect' && (
+          <GameModeSelector
+            onSelectMode={selectGameMode}
+            onBack={goToMenu}
+          />
         )}
 
         {screen === 'levelSelect' && difficulty && theme && (
           <LevelSelectMenu
             difficulty={difficulty}
             onSelectLevel={startLevel}
-            onBack={goToMenu}
+            onBack={() => setScreen('modeSelect')}
             theme={theme}
           />
         )}
 
         {screen === 'game' && levelConfig && (
           <div className="w-full max-w-6xl space-y-6">
+            {combo > 1 && <ComboDisplay combo={combo} />}
+            
             <GameStats 
               moves={moves}
               timeLeft={timeLeft}
@@ -278,11 +378,18 @@ export const GamePage = () => {
             
             <GameBoard
               cards={cards}
-              flippedCards={flippedCards}
+              flippedCards={showFocusPreview ? cards.map(c => c.id) : flippedCards}
               matchedCards={matchedCards}
               onCardClick={handleCardClick}
               difficulty={difficulty}
+              mode={gameMode}
             />
+            
+            {showFocusPreview && (
+              <div className="text-center text-xl font-semibold text-accent animate-pulse">
+                Memorize the cards! ⏱️
+              </div>
+            )}
           </div>
         )}
 
@@ -290,28 +397,48 @@ export const GamePage = () => {
           <GameCompleteScreen
             difficulty={difficulty}
             onMenu={goToMenu}
-            onPlayAgain={handlePlayAgainComplete}
+            onPlayAgain={() => {
+              setCurrentLevel(1);
+              setScreen('levelSelect');
+            }}
           />
         )}
       </main>
 
       {levelComplete && levelConfig && (
-        <LevelCompleteModal
-          level={currentLevel}
-          moves={moves}
-          timeUsed={levelConfig.timeLimit - timeLeft}
-          difficulty={difficulty}
-          achievements={[
-            wrongMoves === 0 && { icon: "🎯", title: "Perfect Memory!", subtitle: "No wrong moves!" },
-            timeLeft > levelConfig.timeLimit * 0.5 && { icon: "⚡", title: "Sharp Focus!", subtitle: "Finished with time to spare!" },
-          ].filter(Boolean)}
-          isNewBest={bestScore && bestScore.moves > moves}
-          onNextLevel={handleNextLevel}
-          onRetry={handleRetryLevel}
-          onMenu={goToLevelSelect}
-          hasNextLevel={currentLevel < 10}
-        />
+        <>
+          <LevelCompleteModal
+            level={currentLevel}
+            moves={moves}
+            timeUsed={levelConfig.timeLimit - timeLeft}
+            difficulty={difficulty}
+            achievements={achievements}
+            isNewBest={bestScore && bestScore.moves > moves}
+            onNextLevel={handleNextLevel}
+            onRetry={handleRetryLevel}
+            onMenu={goToLevelSelect}
+            hasNextLevel={currentLevel < 10}
+            xpGained={xpGained}
+            neuroBotMessage={neuroBotMessage}
+          />
+          
+          {levelUpData && (
+            <LevelUpModal
+              newLevel={levelUpData.newLevel}
+              totalXP={levelUpData.totalXP}
+              onClose={() => setLevelUpData(null)}
+            />
+          )}
+        </>
       )}
+      
+      {achievements.map((achievement, index) => (
+        <AchievementToast
+          key={index}
+          achievement={achievement}
+          delay={index * 1000}
+        />
+      ))}
     </div>
   );
 };
