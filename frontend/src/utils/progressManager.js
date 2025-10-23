@@ -1,6 +1,14 @@
-// Progress management utilities
+// XP and progression management
 
 const STORAGE_KEY = 'memorymaster-progress';
+const XP_KEY = 'memorymaster-xp';
+const STATS_KEY = 'memorymaster-stats';
+
+// XP levels (cumulative XP needed)
+const XP_LEVELS = [
+  0, 100, 250, 500, 800, 1200, 1700, 2300, 3000, 3800, 4700,
+  5700, 6800, 8000, 9300, 10700, 12200, 13800, 15500, 17300, 20000
+];
 
 export const getProgress = () => {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -18,6 +26,98 @@ export const saveProgress = (progress) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
 };
 
+export const getXPData = () => {
+  const saved = localStorage.getItem(XP_KEY);
+  if (saved) {
+    return JSON.parse(saved);
+  }
+  return {
+    totalXP: 0,
+    level: 1,
+    currentModeUnlocks: ['classic'],
+    unlockedIconPacks: ['emoji'],
+    unlockedThemes: ['classic'],
+    dailyStreak: 0,
+    lastPlayDate: null,
+  };
+};
+
+export const saveXPData = (xpData) => {
+  localStorage.setItem(XP_KEY, JSON.stringify(xpData));
+};
+
+export const calculatePlayerLevel = (totalXP) => {
+  let level = 1;
+  for (let i = 0; i < XP_LEVELS.length; i++) {
+    if (totalXP >= XP_LEVELS[i]) {
+      level = i + 1;
+    } else {
+      break;
+    }
+  }
+  return level;
+};
+
+export const getXPForNextLevel = (currentLevel) => {
+  if (currentLevel >= XP_LEVELS.length) {
+    return XP_LEVELS[XP_LEVELS.length - 1];
+  }
+  return XP_LEVELS[currentLevel];
+};
+
+export const addXP = (baseXP, combo = 0, perfect = false, timeBonus = 0) => {
+  const xpData = getXPData();
+  
+  // Calculate bonus XP
+  let bonusXP = 0;
+  if (combo > 0) bonusXP += combo * 5;
+  if (perfect) bonusXP += baseXP * 0.5;
+  if (timeBonus > 0) bonusXP += Math.floor(timeBonus / 2);
+  
+  // Apply daily streak multiplier
+  const streakMultiplier = 1 + (xpData.dailyStreak * 0.05);
+  const totalXP = Math.floor((baseXP + bonusXP) * streakMultiplier);
+  
+  xpData.totalXP += totalXP;
+  const newLevel = calculatePlayerLevel(xpData.totalXP);
+  const leveledUp = newLevel > xpData.level;
+  xpData.level = newLevel;
+  
+  saveXPData(xpData);
+  
+  return {
+    xpGained: totalXP,
+    bonusXP,
+    leveledUp,
+    newLevel,
+    totalXP: xpData.totalXP,
+  };
+};
+
+export const updateDailyStreak = () => {
+  const xpData = getXPData();
+  const today = new Date().toDateString();
+  
+  if (xpData.lastPlayDate === today) {
+    return xpData.dailyStreak;
+  }
+  
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toDateString();
+  
+  if (xpData.lastPlayDate === yesterdayStr) {
+    xpData.dailyStreak += 1;
+  } else {
+    xpData.dailyStreak = 1;
+  }
+  
+  xpData.lastPlayDate = today;
+  saveXPData(xpData);
+  
+  return xpData.dailyStreak;
+};
+
 export const unlockNextLevel = (difficulty, currentLevel) => {
   const progress = getProgress();
   if (currentLevel >= progress[difficulty].unlockedLevel) {
@@ -27,14 +127,13 @@ export const unlockNextLevel = (difficulty, currentLevel) => {
   return progress;
 };
 
-export const saveLevelScore = (difficulty, level, moves, timeUsed, perfect = false) => {
+export const saveLevelScore = (difficulty, level, moves, timeUsed, perfect = false, combo = 0) => {
   const progress = getProgress();
   const levelKey = `level${level}`;
   const currentScore = progress[difficulty].levelScores[levelKey];
   
-  const newScore = { moves, timeUsed, perfect };
+  const newScore = { moves, timeUsed, perfect, combo, timestamp: Date.now() };
   
-  // Save if no previous score or if this is better
   if (!currentScore || moves < currentScore.moves || (moves === currentScore.moves && timeUsed < currentScore.timeUsed)) {
     progress[difficulty].levelScores[levelKey] = newScore;
     saveProgress(progress);
@@ -55,6 +154,49 @@ export const isLevelUnlocked = (difficulty, level) => {
   return level <= progress[difficulty].unlockedLevel;
 };
 
+export const getStats = () => {
+  const saved = localStorage.getItem(STATS_KEY);
+  if (saved) {
+    return JSON.parse(saved);
+  }
+  return {
+    totalGames: 0,
+    totalTime: 0,
+    totalMoves: 0,
+    perfectGames: 0,
+    averageAccuracy: 0,
+    recentSessions: [],
+  };
+};
+
+export const updateStats = (moves, timeUsed, perfect, totalPairs) => {
+  const stats = getStats();
+  
+  stats.totalGames += 1;
+  stats.totalTime += timeUsed;
+  stats.totalMoves += moves;
+  if (perfect) stats.perfectGames += 1;
+  
+  const accuracy = (totalPairs / moves) * 100;
+  stats.averageAccuracy = ((stats.averageAccuracy * (stats.totalGames - 1)) + accuracy) / stats.totalGames;
+  
+  // Keep last 10 sessions for trend analysis
+  stats.recentSessions.push({
+    moves,
+    timeUsed,
+    perfect,
+    accuracy,
+    timestamp: Date.now(),
+  });
+  
+  if (stats.recentSessions.length > 10) {
+    stats.recentSessions.shift();
+  }
+  
+  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  return stats;
+};
+
 export const getTotalStats = (difficulty) => {
   const progress = getProgress();
   const scores = progress[difficulty].levelScores;
@@ -71,4 +213,43 @@ export const getTotalStats = (difficulty) => {
   });
   
   return { totalMoves, totalTime, levelsCompleted, perfectLevels };
+};
+
+export const calculateFocusScore = () => {
+  const stats = getStats();
+  
+  if (stats.recentSessions.length < 2) {
+    return { score: 50, trend: 'neutral', message: 'Keep playing to track your progress!' };
+  }
+  
+  const recent = stats.recentSessions.slice(-5);
+  const avgAccuracy = recent.reduce((sum, s) => sum + s.accuracy, 0) / recent.length;
+  const avgTime = recent.reduce((sum, s) => sum + s.timeUsed, 0) / recent.length;
+  
+  // Compare with previous sessions
+  const older = stats.recentSessions.slice(0, Math.min(5, stats.recentSessions.length - 5));
+  if (older.length === 0) {
+    return { score: Math.min(avgAccuracy, 100), trend: 'neutral', message: 'Building your baseline...' };
+  }
+  
+  const oldAvgAccuracy = older.reduce((sum, s) => sum + s.accuracy, 0) / older.length;
+  const improvement = ((avgAccuracy - oldAvgAccuracy) / oldAvgAccuracy) * 100;
+  
+  let trend = 'neutral';
+  let message = 'Your performance is steady.';
+  
+  if (improvement > 5) {
+    trend = 'up';
+    message = `Your accuracy improved by ${Math.round(improvement)}% recently!`;
+  } else if (improvement < -5) {
+    trend = 'down';
+    message = `Take a break and come back refreshed!`;
+  }
+  
+  return {
+    score: Math.min(Math.round(avgAccuracy), 100),
+    trend,
+    message,
+    improvement: Math.round(improvement),
+  };
 };
