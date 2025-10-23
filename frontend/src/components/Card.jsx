@@ -7,9 +7,9 @@ export const Card = ({ card, isFlipped, isMatched, onClick }) => {
       disabled={isMatched}
       className={`
         relative aspect-square rounded-xl transition-all duration-500
-        transform-gpu preserve-3d cursor-pointer
+        transform-gpu preserve-3d cursor-pointer ripple-effect
         ${isFlipped ? 'rotate-y-180' : ''}
-        ${isMatched ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105 active:scale-95'}
+        ${isMatched ? 'opacity-50 cursor-not-allowed glow-pulse' : 'hover:scale-105 active:scale-95'}
       `}
       style={{
         transformStyle: 'preserve-3d',
@@ -34,7 +34,7 @@ export const Card = ({ card, isFlipped, isMatched, onClick }) => {
         className={`
           absolute inset-0 rounded-xl flex items-center justify-center
           backface-hidden
-          ${isMatched ? 'gradient-success' : 'glass-card'}
+          ${isMatched ? 'gradient-success glow-pulse' : 'glass-card'}
         `}
         style={{
           backfaceVisibility: 'hidden',
