@@ -253,3 +253,93 @@ export const calculateFocusScore = () => {
     improvement: Math.round(improvement),
   };
 };
+
+// Achievement system
+const ACHIEVEMENTS_KEY = 'memorymaster-achievements';
+
+export const getAchievements = () => {
+  const saved = localStorage.getItem(ACHIEVEMENTS_KEY);
+  if (saved) {
+    return JSON.parse(saved);
+  }
+  return [];
+};
+
+export const saveAchievement = (achievementId) => {
+  const achievements = getAchievements();
+  if (!achievements.includes(achievementId)) {
+    achievements.push(achievementId);
+    localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements));
+    return true;
+  }
+  return false;
+};
+
+export const checkAchievements = (gameData) => {
+  const { isPerfect, timeUsed, moves, combo, timeLeft, totalTime } = gameData;
+  const achievements = [];
+  const unlockedAchievements = getAchievements();
+  
+  // Perfect Memory
+  if (isPerfect && !unlockedAchievements.includes('perfect-memory')) {
+    saveAchievement('perfect-memory');
+    achievements.push({
+      id: 'perfect-memory',
+      icon: '🎯',
+      title: 'Perfect Memory!',
+      subtitle: 'Zero mistakes in a level',
+      xp: 100,
+    });
+  }
+  
+  // Fast Thinker
+  if (timeUsed < 30 && !unlockedAchievements.includes('fast-thinker')) {
+    saveAchievement('fast-thinker');
+    achievements.push({
+      id: 'fast-thinker',
+      icon: '⚡',
+      title: 'Fast Thinker',
+      subtitle: 'Completed under 30 seconds',
+      xp: 50,
+    });
+  }
+  
+  // Combo Master
+  if (combo >= 5 && !unlockedAchievements.includes('combo-master')) {
+    saveAchievement('combo-master');
+    achievements.push({
+      id: 'combo-master',
+      icon: '🔥',
+      title: 'Combo Master',
+      subtitle: '5+ consecutive matches',
+      xp: 75,
+    });
+  }
+  
+  // Time Master
+  if (timeLeft > totalTime * 0.7 && !unlockedAchievements.includes('time-master')) {
+    saveAchievement('time-master');
+    achievements.push({
+      id: 'time-master',
+      icon: '⏱️',
+      title: 'Time Master',
+      subtitle: 'Finished with 70%+ time remaining',
+      xp: 50,
+    });
+  }
+  
+  // Check streak achievements
+  const xpData = getXPData();
+  if (xpData.dailyStreak >= 7 && !unlockedAchievements.includes('streak-genius')) {
+    saveAchievement('streak-genius');
+    achievements.push({
+      id: 'streak-genius',
+      icon: '🔥',
+      title: 'Streak Genius',
+      subtitle: '7-day login streak',
+      xp: 200,
+    });
+  }
+  
+  return achievements;
+};
