@@ -219,6 +219,15 @@ export const GamePage = () => {
       const timeUsed = levelConfig.timeLimit - timeLeft;
       const isPerfect = wrongMoves === 0;
       const totalPairs = cards.length / 2;
+      const accuracy = (totalPairs / moves) * 100;
+      
+      // Track performance for adaptive difficulty
+      trackPerformance(accuracy, timeUsed, currentLevel);
+      
+      // Update weekly challenge if applicable
+      if (isWeeklyChallenge) {
+        updateWeeklyChallengeScore(moves, timeUsed);
+      }
       
       // Save score
       const result = saveLevelScore(difficulty, currentLevel, moves, timeUsed, isPerfect, maxCombo);
@@ -241,6 +250,9 @@ export const GamePage = () => {
       
       // Unlock next level
       unlockNextLevel(difficulty, currentLevel);
+      
+      // Clear session
+      clearSession();
       
       // Check achievements
       const newAchievements = checkAchievements({
@@ -267,7 +279,7 @@ export const GamePage = () => {
       
       setNeuroBotMessage(messages[Math.floor(Math.random() * messages.length)]);
     }
-  }, [matchedCards, cards, moves, wrongMoves, timeLeft, difficulty, currentLevel, levelComplete, gameStarted, maxCombo]);
+  }, [matchedCards, cards, moves, wrongMoves, timeLeft, difficulty, currentLevel, levelComplete, gameStarted, maxCombo, isWeeklyChallenge]);
 
   // Handle card click
   const handleCardClick = (cardId) => {
