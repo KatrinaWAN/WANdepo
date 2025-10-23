@@ -73,6 +73,9 @@ export const StatsScreen = ({ onClose }) => {
         </div>
       </div>
 
+      {/* Skill Graph */}
+      <SkillGraph />
+
       {/* Profile Stats */}
       <div className="glass-card rounded-2xl p-6 space-y-4">
         <h3 className="text-xl font-display font-semibold text-foreground">Your Progress</h3>
