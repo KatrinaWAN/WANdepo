@@ -17,28 +17,33 @@ import {
 } from "../utils/progressManager";
 
 export const GamePage = () => {
+  const [screen, setScreen] = useState('menu'); // 'menu', 'levelSelect', 'game', 'gameComplete'
   const [difficulty, setDifficulty] = useState(null);
+  const [currentLevel, setCurrentLevel] = useState(1);
+  const [theme, setTheme] = useState(null);
   const [cards, setCards] = useState([]);
   const [flippedCards, setFlippedCards] = useState([]);
   const [matchedCards, setMatchedCards] = useState([]);
   const [moves, setMoves] = useState(0);
+  const [wrongMoves, setWrongMoves] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [gameStarted, setGameStarted] = useState(false);
-  const [gameWon, setGameWon] = useState(false);
+  const [levelComplete, setLevelComplete] = useState(false);
   const [gameLost, setGameLost] = useState(false);
-  const [bestScore, setBestScore] = useState(null);
 
-  // Load best score from localStorage
+  // Apply theme
   useEffect(() => {
-    if (difficulty) {
-      const saved = localStorage.getItem(`memorymaster-best-${difficulty}`);
-      if (saved) {
-        setBestScore(JSON.parse(saved));
-      } else {
-        setBestScore(null);
-      }
+    if (difficulty && currentLevel) {
+      const levelTheme = getThemeForLevel(difficulty, currentLevel);
+      setTheme(levelTheme);
+      
+      // Apply theme to CSS variables
+      document.documentElement.style.setProperty('--primary', levelTheme.primary);
+      document.documentElement.style.setProperty('--primary-light', levelTheme.primaryLight);
+      document.documentElement.style.setProperty('--accent', levelTheme.accent);
+      document.documentElement.style.setProperty('--gradient-primary', levelTheme.gradient);
     }
-  }, [difficulty]);
+  }, [difficulty, currentLevel]);
 
   // Initialize game
   const initializeGame = (diff) => {
