@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "./ui/button";
 
-export const GameHeader = ({ onReset, onMenu, showControls }) => {
+export const GameHeader = ({ onReset, onMenu, showControls, levelInfo }) => {
   return (
     <header className="w-full border-b border-border/50 glass-card">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
@@ -13,17 +13,22 @@ export const GameHeader = ({ onReset, onMenu, showControls }) => {
             <h1 className="text-2xl md:text-3xl font-display font-bold text-gradient-primary">
               Memory Master
             </h1>
-            <p className="text-xs text-muted-foreground">Match the pairs to win!</p>
+            {levelInfo && (
+              <p className="text-xs text-accent font-semibold">{levelInfo}</p>
+            )}
+            {!levelInfo && (
+              <p className="text-xs text-muted-foreground">Match the pairs to win!</p>
+            )}
           </div>
         </div>
         
         {showControls && (
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={onMenu} className="text-foreground">
-              Menu
+              Levels
             </Button>
             <Button variant="premium" size="sm" onClick={onReset}>
-              Reset
+              Retry
             </Button>
           </div>
         )}
