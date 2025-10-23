@@ -370,27 +370,63 @@ export const GamePage = () => {
         {screen === 'menu' && (
           <div className="w-full max-w-4xl space-y-6">
             <ProfileBar onClick={() => setScreen('stats')} />
+            
+            {savedSession && (
+              <ResumeSessionCard
+                session={savedSession}
+                onResume={() => {
+                  setDifficulty(savedSession.difficulty);
+                  setCurrentLevel(savedSession.currentLevel);
+                  setGameMode(savedSession.gameMode);
+                  initializeLevel(savedSession.difficulty, savedSession.currentLevel, savedSession.gameMode);
+                  setSavedSession(null);
+                }}
+                onDismiss={() => {
+                  clearSession();
+                  setSavedSession(null);
+                }}
+              />
+            )}
+            
+            <WeeklyChallengeCard
+              onStart={() => {
+                const challenge = getWeeklyChallenge();
+                setIsWeeklyChallenge(true);
+                initializeLevel(challenge.difficulty, challenge.level, 'classic', true);
+              }}
+            />
+            
             <DifficultySelector onSelect={selectDifficulty} />
-            <div className="flex gap-4">
+            
+            <div className="grid grid-cols-3 gap-4">
               <button
                 onClick={() => setScreen('stats')}
-                className="flex-1 glass-card rounded-2xl p-4 hover:scale-105 transition-all"
+                className="glass-card rounded-2xl p-4 hover:scale-105 transition-all ripple-effect"
               >
                 <div className="text-3xl mb-2">📊</div>
-                <div className="font-semibold text-foreground">Brain Stats</div>
+                <div className="font-semibold text-foreground text-sm">Brain Stats</div>
               </button>
               <button
                 onClick={() => setScreen('customize')}
-                className="flex-1 glass-card rounded-2xl p-4 hover:scale-105 transition-all"
+                className="glass-card rounded-2xl p-4 hover:scale-105 transition-all ripple-effect"
               >
                 <div className="text-3xl mb-2">🎨</div>
-                <div className="font-semibold text-foreground">Customize</div>
+                <div className="font-semibold text-foreground text-sm">Customize</div>
+              </button>
+              <button
+                onClick={() => setScreen('settings')}
+                className="glass-card rounded-2xl p-4 hover:scale-105 transition-all ripple-effect"
+              >
+                <div className="text-3xl mb-2">⚙️</div>
+                <div className="font-semibold text-foreground text-sm">Settings</div>
               </button>
             </div>
           </div>
         )}
 
         {screen === 'stats' && <StatsScreen onClose={goToMenu} />}
+        
+        {screen === 'settings' && <SettingsScreen onClose={goToMenu} />}
         
         {screen === 'customize' && (
           <CustomizeScreen 
