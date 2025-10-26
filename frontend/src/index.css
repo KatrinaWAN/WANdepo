@@ -71,18 +71,58 @@
   }
   
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--gradient-bg);
+    background: var(--theme-background, linear-gradient(135deg, hsl(240 40% 12%), hsl(260 45% 18%), hsl(270 40% 22%)));
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+    transition: background 0.4s ease, color 0.4s ease;
+  }
+  
+  /* Theme CSS Variables */
+  .theme-dark {
+    --theme-background: linear-gradient(135deg, hsl(240 40% 12%), hsl(260 45% 18%), hsl(270 40% 22%));
+    --theme-card-bg: rgba(255, 255, 255, 0.05);
+    --theme-card-border: rgba(255, 255, 255, 0.1);
+    --theme-text-primary: hsl(0 0% 98%);
+    --theme-text-secondary: hsl(240 5% 65%);
+    --theme-accent: hsl(270 70% 60%);
+  }
+  
+  .theme-light {
+    --theme-background: linear-gradient(135deg, hsl(250 60% 92%), hsl(240 50% 95%), hsl(230 55% 97%));
+    --theme-card-bg: rgba(255, 255, 255, 0.8);
+    --theme-card-border: rgba(0, 0, 0, 0.1);
+    --theme-text-primary: hsl(240 20% 15%);
+    --theme-text-secondary: hsl(240 10% 45%);
+    --theme-accent: hsl(270 70% 50%);
+  }
+  
+  /* Theme utility classes */
+  .theme-card {
+    background: var(--theme-card-bg);
+    border: 1px solid var(--theme-card-border);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .theme-text-primary {
+    color: var(--theme-text-primary);
+  }
+  
+  .theme-text-secondary {
+    color: var(--theme-text-secondary);
+  }
+  
+  .theme-accent {
+    color: var(--theme-accent);
   }
   
   /* Parallax animated background */
   .parallax-bg {
-    background: linear-gradient(135deg, hsl(240 20% 12%), hsl(260 25% 15%), hsl(270 30% 18%));
+    background: var(--theme-background);
     background-size: 200% 200%;
     animation: gradientShift 15s ease infinite;
   }
