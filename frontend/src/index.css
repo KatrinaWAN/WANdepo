@@ -77,6 +77,19 @@
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  
+  /* Parallax animated background */
+  .parallax-bg {
+    background: linear-gradient(135deg, hsl(240 20% 12%), hsl(260 25% 15%), hsl(270 30% 18%));
+    background-size: 200% 200%;
+    animation: gradientShift 15s ease infinite;
+  }
+  
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
   }
   
   h1, h2, h3, h4, h5, h6 {
