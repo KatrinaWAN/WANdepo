@@ -1,62 +1,65 @@
 import React from "react";
 
 export const Card = ({ card, isFlipped, isMatched, onClick }) => {
-  // Fallback icon if card.icon is missing
+  // Fallback icon if card.icon is missing or undefined
   const displayIcon = card?.icon || '🧠';
   
   return (
-    <button
-      onClick={onClick}
-      disabled={isMatched}
-      className={`
-        relative aspect-square rounded-xl
-        transition-all duration-500 ease-in-out
-        cursor-pointer ripple-effect
-        ${isMatched ? 'opacity-50 cursor-not-allowed glow-pulse' : 'hover:scale-105 active:scale-95'}
-      `}
-      style={{
-        transformStyle: 'preserve-3d',
-        transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-        perspective: '1000px',
-      }}
+    <div 
+      className="card-wrapper aspect-square w-full"
+      style={{ perspective: '1000px' }}
     >
-      {/* Card Back (Question Mark Side) */}
-      <div 
-        className="absolute inset-0 rounded-xl glass-card gradient-primary flex items-center justify-center"
-        style={{
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
-          transform: 'rotateY(0deg)',
-        }}
-      >
-        <div className="text-4xl md:text-5xl opacity-40 select-none">
-          ?
-        </div>
-      </div>
-      
-      {/* Card Front (Icon Side) */}
       <div 
         className={`
-          absolute inset-0 rounded-xl flex items-center justify-center
-          ${isMatched ? 'gradient-success glow-pulse' : 'glass-card'}
+          card-flipper relative w-full h-full
+          transition-all duration-700 ease-in-out
+          cursor-pointer
+          ${!isMatched ? 'hover:scale-105 active:scale-95' : 'opacity-75 cursor-not-allowed'}
         `}
         style={{
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
-          transform: 'rotateY(180deg)',
+          transformStyle: 'preserve-3d',
+          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
         }}
+        onClick={!isMatched ? onClick : undefined}
       >
+        {/* BACK FACE - Question Mark */}
         <div 
-          className="text-5xl md:text-6xl select-none"
+          className="absolute inset-0 w-full h-full rounded-xl glass-card gradient-primary flex items-center justify-center"
           style={{
-            filter: 'drop-shadow(0 0 8px rgba(255, 255, 255, 0.6)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.8))',
-            textShadow: '0 0 10px rgba(255, 255, 255, 0.5)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: 'rotateY(0deg)',
           }}
         >
-          {displayIcon}
+          <div className="text-5xl md:text-6xl opacity-40 select-none">
+            ?
+          </div>
+        </div>
+        
+        {/* FRONT FACE - Icon */}
+        <div 
+          className={`
+            absolute inset-0 w-full h-full rounded-xl flex items-center justify-center
+            ${isMatched ? 'gradient-success glow-pulse' : 'glass-card'}
+          `}
+          style={{
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            transform: 'rotateY(180deg)',
+          }}
+        >
+          <div 
+            className="text-5xl md:text-6xl select-none icon-glow"
+            style={{
+              filter: 'drop-shadow(0 0 12px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 4px rgba(255, 255, 255, 1))',
+              textShadow: '0 0 20px rgba(255, 255, 255, 0.7), 0 0 8px rgba(255, 255, 255, 0.9)',
+            }}
+          >
+            {displayIcon}
+          </div>
         </div>
       </div>
-    </button>
+    </div>
   );
 };
 
